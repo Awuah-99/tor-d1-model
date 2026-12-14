@@ -33,7 +33,7 @@ $(DOCS):
 paper: $(PAPER_PDF)
 
 # Remove auxiliary files, keep the PDFs
-+clean:
+clean:
 	$(LATEXMK) -c -cd $(DOCS:%=%/main.tex)
 
 $(PAPER_PDF): $(wildcard $(PAPER_DIR)/*.tex $(PAPER_DIR)/*.bib)
@@ -42,13 +42,10 @@ $(PAPER_PDF): $(wildcard $(PAPER_DIR)/*.tex $(PAPER_DIR)/*.bib)
 	@echo "Paper built: $(PAPER_PDF)"
 
 # Remove auxiliary files and PDFs
-+distclean:
+distclean:
 	$(LATEXMK) -C -cd $(DOCS:%=%/main.tex)
 
-# Clean up auxiliary files
-clean:
-	cd $(PROPOSAL_DIR) && latexmk -C
-	cd $(PAPER_DIR) && latexmk -C
+
 
 help:
 	@echo "make [all|proposal|paper|clean|distclean]"
