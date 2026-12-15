@@ -2,7 +2,7 @@
 **Uncertainty-Aware Mathematical Modelling and Optimization of Refinery-Derived Fluids for Immersion Cooling.**
 
 ## Research problem: 
-
+**Which cut points minimise peak component temperature while meeting OCP immersion coolant requirements**
 ## Main research question: 
  **How can numerical modelling and uncertainty-aware optimization identify refinery-derived hydrocarbon fractions with suitable thermal performance and safety-related properties for immersion cooling?**
 
@@ -14,3 +14,7 @@
 ## Proposed mathematical methods
 
 ## Scope and limitations
+-**The assay is a proxy and does not describe TOR's actual streams**
+-**The raw cut needs deep hydrotreating and dearomatisation**
+-**Dielectric strength, material compatibilty, ageing and cost are outside this study**
+-**A 2D laminar model cannot capture all real tank behaviour**
