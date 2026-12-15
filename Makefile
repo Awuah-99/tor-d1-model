@@ -1,47 +1,32 @@
-# Makefile for TOR-D1 Research Project
+# Makefile for the TOR-D1 research project
+#
+# make 				build the proposal and the paper
+# make proposal     build proposal/main.pdf
+# make paper   		build paper/main.pdf
+# make data         regenerate the processed assay tables (parquet)
+# make clean  		remove LaTex auxiliary files, keep the PDFs
+# make distclean 	remove auxiliary files and the PDFs
 
-# Directories
-PROPOSAL_DIR = proposal
-PAPER_DIR = paper
-LATEXMK = latexmk
-LATEXMKFLAGS = -pdf -cd -interaction=nonstopmode -halt-on-error -file-line-error 
 
-# Final PDF Targets
-PROPOSAL_PDF = $(PROPOSAL_DIR)/main.pdf
-PAPER_PDF = $(PAPER_DIR)/main.pdf
-DOCS = proposal paper
+DOCS 			= proposal paper
+LATEXMK 		= latexmk
+LATEXMKFLAGS 	= -pdf -cd -interaction=nonstopmode -halt-on-error -file-line-error
+PYTHON 			= .venv/bin/python
 
-# Default target
-all: proposal paper
 .DEFAULT_GOAL := all
+.PHONY: all $(DOCS) data clean distclean help
 
-# Build Proposal
-proposal: $(PROPOSAL_PDF)
 all: $(DOCS)
 
-$(PROPOSAL_PDF): $(wildcard $(PROPOSAL_DIR)/*.tex $(PROPOSAL_DIR)/*.bib)
-	@echo "Building Proposal..."
-	cd $(PROPOSAL_DIR) && latexmk -pdf -interaction=nonstopmode main.tex
-	@echo "Proposal built: $(PROPOSAL_PDF)"
-
-# Build one document: make proposal / make paper
 $(DOCS):
 	$(LATEXMK) $(LATEXMKFLAGS) $@/main.tex
 
+data:
+	$(PYTHON) data/processed/bonnyLight_assay.py
 
-# Build Paper
-paper: $(PAPER_PDF)
-
-# Remove auxiliary files, keep the PDFs
 clean:
 	$(LATEXMK) -c -cd $(DOCS:%=%/main.tex)
 
-$(PAPER_PDF): $(wildcard $(PAPER_DIR)/*.tex $(PAPER_DIR)/*.bib)
-	@echo "Building Paper..."
-	cd $(PAPER_DIR) && latexmk -pdf -interaction=nonstopmode main.tex
-	@echo "Paper built: $(PAPER_PDF)"
-
-# Remove auxiliary files and PDFs
 distclean:
 	$(LATEXMK) -C -cd $(DOCS:%=%/main.tex)
 
@@ -50,5 +35,4 @@ distclean:
 help:
 	@echo "make [all|proposal|paper|clean|distclean]"
 
-.PHONY: all proposal paper clean
-.PHONY: all $(DOCS) clean distclean help
+
