@@ -11,8 +11,8 @@ def generate_parquet_assay():
     # General Properties
     df_general = pd.DataFrame({
         'Property': ['Density', 'API', 'Bbl/mt','Acidity', 'Sulphur', 'Hydrogen Sulphide', 'Mercaptan Sulphur', 'Viscosity-10', 'Viscosity50', 'Pour Point','Total Nitrogen', 'Nickel', 'Vanadium', 'Iron'],
-        'Value': [850.0, 34.9, 7.412, 0.25, 0.15, 1.0, 15.0, 8.0, 3.0, -18.0, 0.09, 3.6, 0.5, 2.6],
-        'Unit': ['kg/m3', 'API', 'bbl/mt', 'mg KOH/g', 'wt%', 'mg/kg', 'mg/kg','cSt', 'cSt', 'celcius', 'wt%', 'mg/kg', 'mg/kg', 'mg/kg']
+        'Value': [850.0, 34.9, 7.412, 0.26, 0.15, 1.0, 15.0, 8.0, 3.0, -18.0, 0.09, 3.6, 0.5, 2.6],
+        'Unit': ['kg/m3', 'API', 'bbl/mt', 'mg KOH/g', 'wt%', 'mg/kg', 'mg/kg','cSt', 'cSt', 'celsius', 'wt%', 'mg/kg', 'mg/kg', 'mg/kg']
         })
 
     # Light Ends
