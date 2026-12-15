@@ -10,18 +10,13 @@ hydrocarbon fractions from the Tema Oil Refinery (TOR) for single-phase immersio
 
 ##  🇬🇭The Problem
 Ghana cannot build cost-effective AI infrastructure because:
-1. **Thermal Bottleneck:** Ambient temperatures exceed 30°C, making air cooling highly inefficient (PUE > 1.5).
+1. **Thermal Bottleneck:** Ambient temperatures exceed 30°C, making air cooling highly inefficient.
 2. **Economic Barrier:** Imported commercial dielectric fluids cost $40–$80 per litre.
 
 TOR processes Bonny Light crude, producing high-quality, low-sulfur straight-run kerosene and gas oil cuts. This project asks: *Can we mathematically optimize these local refinery streams to create a safe, high-performance, low-cost immersion coolant?*
 
 ## 🧮 The Mathematical Approach
 Unlike traditional trial-and-error blending, this project formulates the problem as a **continuous, uncertainty-aware optimization** over the True Boiling Point (TBP) assay curve:
-
-## Overview
-This repository contains
-The tor-d1-model is still under construction and will be undergoing several structural changes.
-Description is left open for now.
 
 *   **Monotone Interpolation:** The TBP curve is fitted using Piecewise Cubic Hermite Interpolating Polynomials (PCHIP) to guarantee strict physical monotonicity.
 *   **Continuous Optimization:** Instead of discrete blend ratios, we optimize continuous cut points $[T_{start}, T_{end}]$ to minimize peak GPU temperature.
