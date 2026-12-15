@@ -11,7 +11,13 @@
 -**Model natural convection around a heated electronic component immersed in the candidate fluid.**
 -**Establish that the numerical solver is reliable and develop a cheaper approximation of its outputs.**
 -**Identify candidate distillation cuts that balance thermal performance, flash points and minimum useful yields**
-## Proposed mathematical methods
+## Proposed mathematical methods.
+1. **Thermodynamics and  Interplation**
+Property model. Fit the cumulative distillation curve with a monotone interpolant. Estimate density, viscosity, flash point, specific heat, conductivity and expansion coefficient for any cut [a, b] from published correlations. Represent the error in each as a random variable ξ.
+
+2. 
+3.
+4.
 
 ## Scope and limitations
 -**The assay is a proxy and does not describe TOR's actual streams**
