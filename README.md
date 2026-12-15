@@ -8,7 +8,7 @@
 The `tor-d1-model` is an open-source computational framework designed to identify optimal, low-cost
 hydrocarbon fractions from the Tema Oil Refinery (TOR) for single-phase immersion Cooling of AI datacenters in tropical climates.
 
-## 🌍 The Problem
+##  🇬🇭The Problem
 Ghana cannot build cost-effective AI infrastructure because:
 1. **Thermal Bottleneck:** Ambient temperatures exceed 30°C, making air cooling highly inefficient (PUE > 1.5).
 2. **Economic Barrier:** Imported commercial dielectric fluids cost $40–$80 per litre.
