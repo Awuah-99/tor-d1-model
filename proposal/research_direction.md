@@ -1,23 +1,25 @@
 # Research Direction: Uncertainty-Aware Mathematical Modelling of Refinery-Derived Immersion Coolants
 
 ## 1. Context and Motivation
-Ghana's emerging AI infrastructure faces a critical thermal bottleneck: ambient temperatures exceed
-30°C, rendering air cooling inefficient (PUE > 1.5). The Tema Oil Refinery (TOR) processes Bonny Light crude, producing high-quality, low-sulphur straight-run gas oil cuts. This research proposes a mathematical framework to identify optimal, low-cost hydrocarbon fractions from these refinery streams for single-phase immersion cooling.
+Air cooling is energy-intensive at tropical ambient temperatures, and imported commercial
+dielectric fluids are expensive [add sources]. Tema Oil Refinery (TOR) processes light, sweet
+crude; this project uses the Bonny Light assay as a proxy and asks: *which gas oil cut could,
+after hydrotreating, serve as a safe, high-performance immersion coolant?*
 
 ## 2. Research Problem 
 Which continuous distillation cut points $[T_{start}, T_{end}]$ on the True Boiling Point (TBP) assay curve minimise peak electronic component temperature while satisfying Open Compute Project (OCP)
 immersion coolant safety and performance constraints?
 
 ## 3. Main Research Question
-How can numerical modelling of natural convection and uncertainty-aware continuous optimization
+How can numerical modelling of natural convection and uncertainty-aware continuous optimisation
 identify refinery-derived hydrocarbon fractions with optimal thermal performance and safety properties for immersion cooling in tropical climates?
 
 ## 4. Research Objectives
 1. **Property Estimation via Monotone Interpolation:** Estimate how arbitrary distillation cut points affects density, viscosity, specific heat, thermal conductivity and flash points by fitting the
 cumulative TBP assay curve with a monotone interpolant.
 2. **Thermal Modelling:** Model 2D laminar natural convection around a heated electronic component (GPU surrogate) immersed in the candidate fluid, solving the coupled Navier-Stokes and energy equations.
-3. **Solver Verification and Surrogate Modelling:** Establish the numerical reliability of the PDE solver and develop a computationally cheap surrogate model (e.g, Response Surface Methodology) to approximate the thermal outputs during optimization.
-4. **Uncertainty-Aware Optimization:** Identify candidate distillation cuts that balance thermal
+3. **Solver Verification and Surrogate Modelling:** Establish the numerical reliability of the PDE solver and develop a computationally cheap surrogate model (e.g, Response Surface Methodology) to approximate the thermal outputs during optimisation.
+4. **Uncertainty-Aware optimisation:** Identify candidate distillation cuts that balance thermal
 performance, flash point constraints, and minimum useful yields, while quantifying the impact
 of assay interpolation errors (modelled as stochastic variables $\xi$).
 
@@ -27,11 +29,11 @@ of assay interpolation errors (modelled as stochastic variables $\xi$).
 *   **Cut Integration:** Estimate bulk properties for any cut $[a, b]$ by integrating the interpolant and applying published empirical correlations.
 *   **Uncertainty Quantification:** Represent the error in each estimated property as a random variable $\xi \sim \mathcal{N}(0, \sigma^2)$ to propagate assay uncertainty through the thermal model.
 
-### Computational Fluid Dynamics (CFD) and Optimization
+### Computational Fluid Dynamics (CFD) and optimisation
 *   **Governing Equations:** 2D incompressible Navier-Stokes equations with the Boussinesq approximation for buoyancy-driven flow.
 *   **Numerical Scheme:** Finite Difference or Finite Volume discretization, solved via iterative
 methods.
-*   **Optimization Loop:** Continuous optimization over the variables $(T_{start}, T_{end})$ using
+*   **optimisation Loop:** Continuous optimisation over the variables $(T_{start}, T_{end})$ using
 gradient-based or derivative-free methods.
 
 ##  6. Scope and Limitations
