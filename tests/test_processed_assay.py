@@ -2,6 +2,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 dataset_dir = '~/tor_d1/data/processed/bonny_light_assay_parquet'
+assert dataset_dir, "parquet directory does not exist"
 
 # 1. Read a specific table into Pandas
 df_tbp = pd.read_parquet(f'{dataset_dir}/03_tbp_distillation.parquet')
