@@ -30,16 +30,54 @@ def generate_parquet_assay():
         })
 
     # TBP Cuts
-    cuts_data = [
-        {'Cut': 'LIGHT NAPHTHA', 'Range_C': '15-65', 'Yield_wt_percent': 4.5, 'Yield_vol_percent': 5.8, 'Density': 653, 'Sulphur': 0.00, 'RSH': 2, 'RON': 78.8, 'MON': 77.6, 'Naphthenes': 11.7, 'Aromatics': 1.3},
-        {'Cut': 'HEAVY NAPHTHA', 'Range_C': '80-150', 'Yield_wt_percent': 13.0, 'Yield_vol_percent': 14.5, 'Density': 763, 'Sulphur': 0.00, 'RSH': 11, 'Naphthenes': 54.3, 'Aromatics': 13.2},
-        {'Cut': 'KEROSENE', 'Range_C': '150-230', 'Yield_wt_percent': 14.5, 'Yield_vol_percent': 15.1, 'Density': 816, 'Sulphur': 0.02, 'RSH': 12, 'Smoke_Pt': 23, 'Acidity': 0.01, 'Cetane_Index': 33.5, 'Freeze_Pt': -62, 'Aromatics': 18.0, 'Visc_50C': 1.0, 'Flash_Point': 55.6},
-        {'Cut': 'GASOIL', 'Range_C': '175-400', 'Yield_wt_percent': 50.1, 'Yield_vol_percent': 49.0, 'Density': 868, 'Sulphur': 0.13, 'Aniline_Pt': 63, 'Cetane_Index': 43.6, 'Cloud_Pt': -5, 'CFPP': -9, 'Pour_Pt': -14, 'Visc_50C': 3.1, 'Visc_100C': 1.4, 'UOP_K': 11.6, 'Flash_Point': 85.5},
-        {'Cut': 'VACUUM DISTILLATE', 'Range_C': '375-550', 'Yield_wt_percent': 21.8, 'Yield_vol_percent': 19.8, 'Density': 936, 'Sulphur': 0.27, 'Conradson': 0.2, 'Aniline_Pt': 78, 'Ni': 0, 'Va': 0, 'Total_N': 0.16, 'BasN': 599, 'Pour_Pt': 39, 'Visc_100C': 10.9, 'Visc_150C': 3.6, 'UOP_K': 11.6},
-        {'Cut': 'RESIDUE', 'Range_C': '>375', 'Yield_wt_percent': 29.2, 'Yield_vol_percent': 26.0, 'Density': 955, 'Sulphur': 0.33, 'Conradson': 3.8, 'Acidity': 0.6, 'Ni': 12, 'Va': 2, 'Total_N': 0.30, 'Pour_Pt': 14, 'Visc_100C': 24, 'Visc_150C': 6}
-    ]
+    # TBP Cuts: every row of "PROPERTIES OF TBP CUTS" in the assay (19 rows).
+    # Columns follow the assay headers; a column is NaN where the assay gives no value.
+    Y = ['Range_C', 'Yield_wt_percent', 'Yield_vol_percent', 'Density', 'Sulphur']
+    cut_tables = {
+        'LIGHT NAPHTHA': (Y + ['RSH', 'RON', 'MON', 'Naphthenes', 'Aromatics'], [
+            ('15-65',   4.5,  5.8, 653, 0.00,  2, 78.8, 77.6, 11.7,  1.3),
+            ('15-80',   6.1,  7.7, 669, 0.00,  4, 77.2, 75.8, 20.0,  3.7),
+        ]),
+        'HEAVY NAPHTHA': (Y + ['RSH', 'Naphthenes', 'Aromatics'], [
+            ('80-150', 13.0, 14.5, 763, 0.00, 11, 54.3, 13.2),
+            ('80-175', 17.8, 19.5, 772, 0.00, 11, 53.9, 13.8),
+            ('100-150', 10.2, 11.2, 771, 0.00, 11, 54.8, 13.0),
+        ]),
+        'KEROSENE': (Y + ['RSH', 'Smoke_Pt', 'Acidity', 'Cetane_Index', 'Freeze_Pt', 'Aromatics', 'Visc_50C', 'Flash_Point'], [
+            ('150-230', 14.5, 15.1, 816, 0.02, 12, 23, 0.01, 33.5, -62, 18.0, 1.0, 55.6),
+            ('175-230',  9.7, 10.0, 826, 0.03, 12, 22, 0.01, 34.7, -56, 19.2, 1.1, 69.9),
+            ('150-250', 19.2, 19.8, 824, 0.03, 12, 22, 0.01, 35.8, -56, 19.0, 1.1, 59.4),
+        ]),
+        'GASOIL': (Y + ['Aniline_Pt', 'Cetane_Index', 'Cloud_Pt', 'CFPP', 'Pour_Pt', 'Visc_50C', 'Visc_100C', 'UOP_K', 'Flash_Point'], [
+            ('175-400', 50.1, 49.0, 868, 0.13, 63, 43.6, -5, -9, -14, 3.1, 1.4, 11.6,  85.5),
+            ('230-400', 40.4, 39.0, 879, 0.15, 66, 45.6, -2, -4,  -6, 4.3, 1.7, 11.6, 106.2),
+            ('230-375', 35.8, 34.7, 875, 0.14, 65, 45.2, -7, -9, -11, 3.7, 1.5, 11.5, 104.8),
+        ]),
+        'VACUUM DISTILLATE': (Y + ['Conradson', 'Aniline_Pt', 'Ni', 'Va', 'Total_N', 'BasN', 'Pour_Pt', 'Visc_100C', 'Visc_150C', 'UOP_K', 'Asp_C7'], [
+            ('375-550', 21.8, 19.8, 936, 0.27, 0.2, 78, 0, 0, 0.16, 599, 39, 10.9, 3.6, 11.6, 0.0),
+            ('375-565', 22.8, 20.6, 938, 0.28, 0.3, 78, 1, 0, 0.18, 630, 40, 11.7, 3.8, 11.6, 0.0),
+            ('375-580', 23.7, 21.4, 940, 0.28, 0.4, 79, 1, 0, 0.19, 660, 41, 12.5, 4.0, 11.7, 0.0),
+            ('400-580', 19.1, 17.2, 946, 0.30, 0.5, 80, 1, 0, 0.22, 760, 45, 16.8, 4.9, 11.7, 0.0),
+        ]),
+        'RESIDUE': (Y + ['Conradson', 'Acidity', 'Ni', 'Va', 'Total_N', 'Pour_Pt', 'Visc_100C', 'Visc_150C', 'Pene', 'Asp_C7'], [
+            ('>375', 29.2, 26.0,  955, 0.33,  3.8, 0.6, 12, 2, 0.30, 14,   24,   6, None, 0.0),
+            ('>550',  7.4,  6.2, 1015, 0.51, 14.3, 0.3, 48, 7, 0.71, 64, 1290,  84,   62, 0.0),
+            ('>565',  6.4,  5.3, 1020, 0.53, 16.1, 0.2, 55, 7, 0.76, 68, 2160, 116,   44, 0.0),
+            ('>580',  5.5,  4.6, 1026, 0.54, 18.1, 0.2, 62, 8, 0.80, 71, 3800, 165,   34, 0.0),
+        ]),
+    }
+    frames = []
+    for cut_name, (cols, rows) in cut_tables.items():
+        frame = pd.DataFrame(rows, columns=cols)
+        frame.insert(0, 'Cut', cut_name)
+        frames.append(frame)
+    df_cuts = pd.concat(frames, ignore_index=True)
+    
 
-    df_cuts = pd.DataFrame(cuts_data)
+    # Numeric cut limits for filtering and optimization; Tmax_C is NaN for open-ended residues.
+    limits = df_cuts['Range_C'].str.extract(r'^(?P<lo>>?\d+)-?(?P<hi>\d*)$')
+    df_cuts.insert(2, 'Tmin_C', limits['lo'].str.lstrip('>').astype(float))
+    df_cuts.insert(3, 'Tmax_C', pd.to_numeric(limits['hi'], errors='coerce'))
 
     # ==========================================
     # 2. WRITE TO PARQUET DATASET
