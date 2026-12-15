@@ -1,6 +1,16 @@
-## Working title
-## Research problem
-## Main research question
+## Title:
+**Uncertainty-Aware Mathematical Modelling and Optimization of Refinery-Derived Fluids for Immersion Cooling.**
+
+## Research problem: 
+
+## Main research question: 
+ **How can numerical modelling and uncertainty-aware optimization identify refinery-derived hydrocarbon fractions with suitable thermal performance and safety-related properties for immersion cooling?**
+
 ## Four research objectives
+-**Estimata how distillation cut points affects density, viscoisty, specific heat, thermal conductivity and flash points**
+-**Model natural convection around a heated electronic component immersed in the candidate fluid.**
+-**Establish that the numerical solver is reliable and develop a cheaper approximation of its outputs.**
+-**Identify candidate distillation cuts that balance thermal performance, flash points and minimum useful yiels**
 ## Proposed mathematical methods
+
 ## Scope and limitations
