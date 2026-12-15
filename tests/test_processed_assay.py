@@ -1,23 +1,75 @@
+import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
+import pytest
 
-dataset_dir = '~/tor_d1/data/processed/bonny_light_assay_parquet'
-assert dataset_dir, "parquet directory does not exist"
+from properties.distillation import DATASET_DIR
 
-# 1. Read a specific table into Pandas
-df_tbp = pd.read_parquet(f'{dataset_dir}/03_tbp_distillation.parquet')
-print("--- TBP Curve (First 5 rows) ---")
-print(df_tbp.head())
+TABLES = ["01_general_properties", "02_light_ends", "03_tbp_distillation", "04_tbp_cuts"]
 
-# 2. Cut, Name, Density, and Sulphur from the cuts table
-df_cuts_filtered = pd.read_parquet(f'{dataset_dir}/04_tbp_cuts.parquet',
-                                   columns=['Cut', 'Density', 'Sulphur'])
-print("\n -- Filtered Cuts --")
-print(df_cuts_filtered)
+def read(table: str) -> pd.DataFrame:
+    return pd.read_parquet(DATASET_DIR / f"{table}.parquet")
 
-# Filter the data at the storage engine level before loading into Python
-table = pq.read_table(
-        f'{dataset_dir}/04_tbp_cuts.parquet', filters=[('Sulphur', '>', 0.10)]
-        )
-print("\n -- Cuts with Sulphur > 0.10% --")
-print(table.to_pandas()[['Cut', 'Sulphur']])
+@pytest.fixture(scope="module")
+def cuts() -> pd.DataFrame:
+    return read("04_tbp_cuts")
+
+@pytest.fixture(scope="module")
+def curve() -> pd.DataFrame:
+    return read("03_tbp_distillation")
+
+@pytest.mark.parametrize("table", TABLES)
+def test_table_exist_and_is_not_empty(table):
+    assert not read(table).empty
+
+def test_general_properties():
+    general = read("01_general_properties").set_index("Property")["Value"]
+    assert general["Density"] == 850.0
+    assert general["API"] == 34.9
+    assert general["Acidity"] == 0.26
+
+def test_curve_has_27_points_from_80_to_580(curve):
+    assert len(curve) == 27
+    assert curve["Temperature_C"].iloc[0] == 80 and curve["Temperature_C"].iloc[-1] == 580
+
+def test_curve_reference_values(curve):
+    at = curve.set_index("Temperature_C")
+    assert at.loc[280, "Yield_vol_percent"] == 51.9
+    assert at.loc[340, "Yield_vol_percent"] == 67.0
+    assert at.loc[280, "Yield_wt_percent"] == 47.7
+    assert at.loc[340, "Yield_wt_percent"] == 63.3
+
+def test_cuts_table_is_complete_and_unique(cuts):
+    assert len(cuts) == 19
+    assert not cuts.duplicated(["Cut", "Range_C"]).any()
+    assert cuts.groupby("Cut").size().to_dict() == {
+            "GASOIL": 3, "HEAVY NAPTHA": 3, "KEROSENE": 3, "LIGHT NAPTHA": 2,
+            "RESIDUE": 4, "VACUUM DISTILLATE": 4
+            }
+
+def test_cut_limits_are_ordered(cuts):
+    closed = cuts.dropna(subset=["Tmax_C"])
+    assert (closed["Tmin_C"] < closed["Tmax_C"]).all()
+    assert cuts.loc[cuts["Tmax_C"].isna(), "Cut"].eq("RESIDUE").all()
+
+def test_flash_points_used_for_the_280_340_estimate(cuts):
+    flash = cuts.set_index(["Cut", "Range_C"])["Flash_Point"]
+    assert flash[("KEROSENE", "150-230")] == 55.6
+    assert flash[("KEROSENE", "175-230")] == 69.9
+    assert flash[("GASOIL", "230-375")] == 104.8
+
+def test_sulphur_filter_at_storage_level():
+    """Parquet predicate filtering: cuts with more than 0.10 wt% sulphur."""
+    table = pq.read_table(DATASET_DIR / "04_tbp_cuts.parquet",
+                          filters=[("Sulphur", ">", 0.10)])
+    found = table.to_pandas()
+    assert len(found) == 11
+    assert set(found["Cut"]) == {"GASOIL", "VACUUM DISTILLATE", "RESIDUE"}
+
+"""@pytest.mark.parametrize("column", ["Yield_vol_percent", "Yield_wt_percent"])
+def test_cut_yields_agree_with_the_distillation_curve(cuts, curve, column):
+    T, Y = curve["Temperature_C"].to_numpy(), curve[column].to_numpy()
+    inside = cuts[cuts["Tmax_C"].notna() & (cuts["Tmin_C"] >= T[0]) & (cuts["Tmax_C"] <= T[-1])]
+    assert len(inside) == 13
+    interpolated = np.interp(inside["Tmax_C"], T, Y) - np.interp(inside["Tmin_C"], T, Y)
+    np.testing.assert_allclose(interpolated, inside[column], atol=0.3)"""""

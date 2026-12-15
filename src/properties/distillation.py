@@ -1,69 +1,60 @@
 from typing import Dict
+from path import Path
 
-import pandas as pd
 import numpy as np
-import pyarrow.parquet as pq
+import pandas as pd
 
+DATASET_DIR = (Path(__file__).resolve().parents[2]
+               / "data" / "processed" / "bonny_light_assay_parquet")
 
-def validate_tbp_data(
-        temperature: pd.DataFrame, weight_recovery: pd.DataFrame, volume_recovery: pd.DataFrame,
-        tolerance: float = 1e-10)-> Dict:
+def load_tbp_curve(dataset_dir: Path = DATASET_DIR) -> pd.DataFrame:
+    """Read the Cumulative IBP curve (temperature, weight % and vollume % recovered). """
+    return pd.read_parquet(Path(dataset_dir) / "03_tbp_distillation.parquet")
+
+def _check_recovery(name: str, values: np.ndarray, tolerance: float) -> None:
+    """A cumulative recovery lies in [0, 100] % and never decrease with temperature."""
+    if np.any(values < -tolerance) or np.any(values > 100 + tolerance):
+        raise ValueError(f"{name} recovery must lie between 0 and 100%")
+    if np.any(np.diff(values) < -tolerance):
+        raise ValueError(f"{name} recovery must be non-decreasing with temperature.")
+
+def validate_tbp_data(temperature, weight_recovery, volume_recovery,
+                      tolerance: float = 1e-10)-> Dict:
     """
-    Validate the General True Boiling Point (TBP) Curve.
+    Validate the True Boiling Point (TBP) curve.
 
     Checks:
-    1. Finite values
-    2. Strict increasing Temperatures
-    3. Non-decreasing Cumulative weight_recovery
-    4. Non-decreasing Cumulative volume_recovery
-    5. Recovery percentages lie between 0 and 100.
+    1. The inputs are one-dimensional, of equal length, and finite.
+    2. Temperatures are strictly increasing.
+    3. Cumulative weight_recovery lies in [0, 100] % and is non-decreasing.
+    4. Cumulative volume recovery lies in [0, 100] % and is non-decreasing.
     """
     T = np.asarray(temperature, dtype=float)
     W = np.asarray(weight_recovery, dtype=float)
     V = np.asarray(volume_recovery, dtype=float)
 
-    # check dimensions
     if not (T.ndim == W.ndim == V.ndim == 1):
         raise ValueError("All inputs must be one-dimensional.")
-
     if not (len(T) == len(W) == len(V)):
         raise ValueError("Input arrays must have equal lengths.")
-
-    # Check numerical validity
     if not (np.all(np.isfinite(T)) and np.all(np.isfinite(W)) and np.all(np.isfinite(V))):
-            raise ValueError("Dataset contains NaN or infinite values.")
-
-    # Increasing temperature check
-    if np.any(np.diff(T) <= 0): raise ValueError("Temperatures must be monotonic")
-
-    # Recovery percentages must be within physical bounds
-    for vol in V:
-        if np.any(vol < -tolerance) or np.any(vol > 100 + tolerance):
-            raise ValueError(f"{name} recovery must lie between 0 and 100%.")
-    # check monotonicity
-    if np.any(np.diff(T) < 0): raise ValueError("Recovery must be monotonic")
+        raise ValueError("Dataset contains NaN or infinite values")
+    if np.any(np.diff(T) <= 0):
+        raise ValueError("Temperatures must be strictly increasing.")
+    _check_recovery("Weight", W, tolerance)
+    _check_recovery("Volume" V, tolerance)
+    
     return {
             "valid": True,
             "observations": len(T),
-            "temperature_range": (T[0], T[-1]),
+            "temperature_range": (float(T[0]), float(T[-1])),
             "weight_monotone": True,
-            "Volume_monotone": True                
-        }
+            "volume_monotone": True,
+            }
 
-
-dataset_dir = '~/tor_d1/data/processed/bonny_light_assay_parquet'
-
-# Read the True Boiling Point (TBP) Curve data
-df_tbp = pd.read_parquet(f'{dataset_dir}/03_tbp_distillation.parquet')
-temperatures = df_tbp['Temperature_C']
-weight_recovery = df_tbp['Yield_wt_percent']
-volume_recovery = df_tbp['Yield_vol_percent']
-results = validate_tbp_data(temperatures, weight_recovery, volume_recovery)
-
-print(results)
-
-
-
-
-
+if __name__ == "__main__":
+    curve = load_tbp_curve()
+    print(validate_tbp_data(curve["Temperature_C"],
+                            curve["Yield_wt_percent"],
+                            curve["Yield_vol_percent"]))
 

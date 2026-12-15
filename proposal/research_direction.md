@@ -28,7 +28,7 @@ of assay interpolation errors (modelled as stochastic variables $\xi$).
 *   **Uncertainty Quantification:** Represent the error in each estimated property as a random variable $\xi \sim \mathcal{N}(0, \sigma^2)$ to propagate assay uncertainty through the thermal model.
 
 ### Computational Fluid Dynamics (CFD) and Optimization
-*   **Governing Equations:** 2D incompressible Navier-Stokes equations with the Boussinsq approximation for bouyancy-driven flow.
+*   **Governing Equations:** 2D incompressible Navier-Stokes equations with the Boussinesq approximation for buoyancy-driven flow.
 *   **Numerical Scheme:** Finite Difference or Finite Volume discretization, solved via iterative
 methods.
 *   **Optimization Loop:** Continuous optimization over the variables $(T_{start}, T_{end})$ using
