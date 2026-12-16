@@ -1,6 +1,7 @@
-import pandas as pd
+import re 
 import os
 import pyarrow as pa
+import pandas as pd
 import pyarrow.parquet as pq
 
 def generate_parquet_assay():

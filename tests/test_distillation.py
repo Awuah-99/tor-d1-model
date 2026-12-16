@@ -22,7 +22,7 @@ def test_returns_plain_floats():
     low, high = validate_tbp_data(T, WEIGHT, VOLUME)["temperature_range"]
     assert type(low) is float and type(high) is float
 
-@pytest.mark.parametrize("weight. volume, message", [
+@pytest.mark.parametrize("weight, volume, message", [
     ([7.4, 8.7, 5.0, 13.9], VOLUME, "Weight recovery must be non-decreasing"),
     (WEIGHT, [9.8, 11.3, 5.0, 17.1], "Volume recovery must be non-decreasing"),
     ([7.4, 8.7, 150.0, 160.0], VOLUME, "Weight recovery must lie between 0 and 100"),

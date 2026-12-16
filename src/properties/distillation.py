@@ -1,5 +1,5 @@
 from typing import Dict
-from path import Path
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -42,7 +42,7 @@ def validate_tbp_data(temperature, weight_recovery, volume_recovery,
     if np.any(np.diff(T) <= 0):
         raise ValueError("Temperatures must be strictly increasing.")
     _check_recovery("Weight", W, tolerance)
-    _check_recovery("Volume" V, tolerance)
+    _check_recovery("Volume", V, tolerance)
     
     return {
             "valid": True,
