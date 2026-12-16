@@ -1,21 +1,20 @@
 import numpy as np
 import pytest
 
-from properties.distillation import load_tbp_curve, validate_tbp_data
+from tor_d1.assay.curve import  validate_tbp_data
 
-T = T = [80, 90, 100, 120]
+T = [80, 90, 100, 120]
 WEIGHT = [7.4, 8.7, 10.2, 13.9]
 VOLUME = [9.8, 11.3, 13.0, 17.1]
 
-def test_assay_curve_is_valid():
-    curve = load_tbp_curve()
+def test_assay_tbp_curve_is_valid(tbp_curve):
     result = validate_tbp_data(
-            curve["Temperature_C"],
-            curve["Yield_wt_percent"],
-            curve["Yield_vol_percent"]
+            tbp_curve["Temperature_C"],
+            tbp_curve["Yield_wt_percent"],
+            tbp_curve["Yield_vol_percent"]
             )
     assert result["valid"]
-    assert result["observation"] == 27
+    assert result["observations"] == 27
     assert result["temperature_range"] == (80.0, 580.0)
 
 def test_returns_plain_floats():
@@ -34,7 +33,7 @@ def test_rejects_unphysical_recovery(weight, volume, message):
     with pytest.raises(ValueError, match=message):
         validate_tbp_data(T, weight, volume)
 
-pytest.mark.parametrize("temperature",[
+@pytest.mark.parametrize("temperature",[
     [80, 100, 90, 120], # not sorted
     [80, 90, 90, 120],  # repeated temperature
 ])
@@ -52,5 +51,5 @@ def test_rejects_bad_shapes_and_values():
         validate_tbp_data(T, [7.4, np.nan, 10.2, 13.9], VOLUME)
 
 def test_equal_recoveries_are_allowed():
-    """Non-decreasing, not strictly increasing: a flat stretch of the curve is legal."""
+    """Non-decreasing, not strictly increasing: a flat stretch of the tbp_curve is legal."""
     validate_tbp_data(T, [7.4, 7.4, 10.2, 13.9], VOLUME)

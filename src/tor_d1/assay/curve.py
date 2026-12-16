@@ -4,8 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DATASET_DIR = (Path(__file__).resolve().parents[2]
-               / "data" / "processed" / "bonny_light_assay_parquet")
+from tor_d1.paths import DATASET_DIR
 
 def load_tbp_curve(dataset_dir: Path = DATASET_DIR) -> pd.DataFrame:
     """Read the Cumulative IBP curve (temperature, weight % and vollume % recovered). """

@@ -23,7 +23,7 @@ $(DOCS):
 	$(LATEXMK) $(LATEXMKFLAGS) $@/main.tex
 
 data:
-	$(PYTHON) data/processed/bonnyLight_assay.py
+	$(PYTHON) scripts/build_assay_tables.py
 
 test:
 	$(PYTHON) -m pytest

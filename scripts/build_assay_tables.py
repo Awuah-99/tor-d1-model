@@ -4,6 +4,7 @@ import pyarrow as pa
 import pandas as pd
 import pyarrow.parquet as pq
 
+from tor_d1.paths import DATASET_DIR
 def generate_parquet_assay():
     # ==========================================
     # 1. DEFINE THE DATA
@@ -83,21 +84,20 @@ def generate_parquet_assay():
     # ==========================================
     # 2. WRITE TO PARQUET DATASET
     # ==========================================
-    output_dir = 'data/processed/bonny_light_assay_parquet'
-    os.makedirs(output_dir, exist_ok=True)
+    os.makedirs(DATASET_DIR, exist_ok=True)
 
-    df_general.to_parquet(f'{output_dir}/01_general_properties.parquet', engine='pyarrow',
+    df_general.to_parquet(f'{DATASET_DIR}/01_general_properties.parquet', engine='pyarrow',
                           compression='snappy', index=False)
-    df_ends.to_parquet(f'{output_dir}/02_light_ends.parquet', engine='pyarrow',
+    df_ends.to_parquet(f'{DATASET_DIR}/02_light_ends.parquet', engine='pyarrow',
                        compression='snappy', index=False)
-    df_tbp.to_parquet(f'{output_dir}/03_tbp_distillation.parquet', engine='pyarrow',
+    df_tbp.to_parquet(f'{DATASET_DIR}/03_tbp_distillation.parquet', engine='pyarrow',
                        compression='snappy', index=False)
-    df_cuts.to_parquet(f'{output_dir}/04_tbp_cuts.parquet', engine='pyarrow',
+    df_cuts.to_parquet(f'{DATASET_DIR}/04_tbp_cuts.parquet', engine='pyarrow',
                        compression='snappy', index=False)
 
-    print(f"Successfully generated Parquet dataset in directory: '{output_dir}/'")
-    for file in os.listdir(output_dir):
-        size_kb = os.path.getsize(f'{output_dir}/{file}') / 1024
+    print(f"Successfully generated Parquet dataset in directory: '{DATASET_DIR}/'")
+    for file in os.listdir(DATASET_DIR):
+        size_kb = os.path.getsize(f'{DATASET_DIR}/{file}') / 1024
         print(f" - {file}: {size_kb: .2f} KB")
 
 generate_parquet_assay()
