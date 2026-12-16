@@ -51,9 +51,5 @@ def validate_tbp_data(temperature, weight_recovery, volume_recovery,
             "volume_monotone": True,
             }
 
-if __name__ == "__main__":
-    curve = load_tbp_curve()
-    print(validate_tbp_data(curve["Temperature_C"],
-                            curve["Yield_wt_percent"],
-                            curve["Yield_vol_percent"]))
+
 
