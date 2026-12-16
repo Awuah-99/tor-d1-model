@@ -23,6 +23,8 @@ The Problem is posed as an **uncertainty-aware, constrained optimisation** over 
   is a probabilistic constraint.
 
  ## Getting started
+ ```bash
     pip install -r requirements.txt
-    make test    
+    make test
+```    
 
