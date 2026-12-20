@@ -128,4 +128,4 @@ $$
 * A comparison with BioLife 4 at the same heat load.
 * A ranked list of the measurements most worth making.
 
-A result showing that no cut in the admissible range qualifies would still be a valid finding.
+
