@@ -1,16 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tor-d1"
+version = "0.1.0"
+description = "Uncertainty-aware optimisation of distillation cuts for immersion cooling fluids"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+"numpy>=2.5",
+"pandas>=3.1",
+"pyarrow>=26",
+"scipy>=1.18",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9"]
+plots = ["matplotlib>=3.11"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 
-[packages]
-iniconfig==2.3.1
-numpy==2.5.5
-packaging==26.4
-pandas==3.1.2
-path==17.1.1
-pluggy==1.7.0
-pyarrow==26.0.1
-Pygments==2.21.0
-pytest==9.2.0
-python-dateutil==4.0.0
-tzdata==2026.6

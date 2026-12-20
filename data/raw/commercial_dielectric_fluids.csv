@@ -1,0 +1,5 @@
+name,company,kinematic_viscosity_mm2_s,flash_point_c,density_kg_m3,specific_heat_kj_kg_k,thermal_conductivity_w_m_k,thermal_diffusivity_1e8_m2_s,expansion_rate_1_k
+SL 3568,Shell,43,265,811,2.00,0.139,8.6,0.00065
+FES 822-6542,Fuchs,11.5,204,813,2.25,0.134,7.3,0.0008
+EGEN 100R8,Motul,8.1,166,787,2.24,0.140,7.9,0.0009
+BioLife 4,TotalEnergies Fluids,4,145,771,2.235,0.138,8,0.00071
