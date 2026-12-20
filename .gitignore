@@ -38,6 +38,7 @@ dist/
 .toc
 .synctex.gz
 .bbl
+src/tor_d1.egg-info/
 
 # Latex generated files
 *.log
