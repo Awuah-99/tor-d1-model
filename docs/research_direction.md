@@ -21,13 +21,15 @@ least 150 °C with high probability and a minimum yield, when the fluid properti
 In symbols, with $F$ the cumulative TBP curve, $\xi$ the uncertain property errors and $T_{\max}$ the peak
 component temperature from the thermal model:
 
-$$
+\[
 \min_{a<b}\ \mathbb{E}\big[T_{\max}(a,b,\xi)\big]
-\quad\text{subject to}\quad
-\mathbb{P}\big[\mathrm{FP}(a,b,\xi)\ge 150\,^\circ\mathrm{C}\big]\ge 1-\varepsilon,
-\quad F(b)-F(a)\ge Y_{\min},
-\quad a_{\min}\le a<b\le b_{\max}.
-$$
+\quad \text{subject to} \quad
+\begin{cases}
+\mathbb{P}\big[\mathrm{FP}(a,b,\xi) \ge 150\,^\circ\mathrm{C}\big] \ge 1-\varepsilon, \\[4pt]
+F(b)-F(a) \ge Y_{\min}, \\[4pt]
+a_{\min} \le a < b \le b_{\max}.
+\end{cases}
+\]
 
 The 150 °C limit comes from the Open Compute Project (OCP) immersion-fluid requirements [add source].
 $\varepsilon$ (for example 0.05) and $Y_{\min}$ are design choices, and the results will be reported for
