@@ -18,9 +18,6 @@ Which distillation cut points $[a, b]$ (in °C) on the True Boiling Point (TBP) 
 temperature of a heated component in single-phase immersion cooling, while meeting a flash point of at
 least 150 °C with high probability and a minimum yield, when the fluid properties are uncertain?
 
-In symbols, with $F$ the cumulative TBP curve, $\xi$ the uncertain property errors and $T_{\max}$ the peak
-component temperature from the thermal model:
-
 
 In symbols, with \(F\) the cumulative TBP curve, \(\xi\) the uncertain property errors and \(T_{\max}\) the peak component temperature from the thermal model:
 
@@ -28,7 +25,7 @@ $$
 \min_{a<b} \mathbb{E}[T_{\max}(a,b,\xi)]
 $$
 
-subject to:
+**Subject to:**
 
 $$
 \mathbb{P}(\mathrm{FP}(a,b,\xi)\geq 150\,^\circ\mathrm{C})\geq 1-\varepsilon
