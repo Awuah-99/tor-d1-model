@@ -22,12 +22,13 @@ In symbols, with $F$ the cumulative TBP curve, $\xi$ the uncertain property erro
 component temperature from the thermal model:
 
 $$
-\min_{a<b}\ \mathbb{E}\left[T_{\max}(a,b,\xi)\right]
-\quad \text{subject to} \quad
 \begin{aligned}
-& \mathbb{P}\left(\mathrm{FP}(a,b,\xi) \ge 150\,^{\circ}\mathrm{C}\right) \ge 1-\varepsilon, \\
-& F(b)-F(a) \ge Y_{\min}, \\
-& a_{\min} \le a < b \le b_{\max}.
+\min_{a<b}\quad & \mathbb{E}[T_{\max}(a,b,\xi)]\\
+\text{subject to}\quad
+& \mathbb{P}[\mathrm{FP}(a,b,\xi)\geq 150\,^\circ\mathrm{C}]
+\geq 1-\varepsilon,\\
+& F(b)-F(a)\geq Y_{\min},\\
+& a_{\min}\leq a<b\leq b_{\max}.
 \end{aligned}
 $$
 
