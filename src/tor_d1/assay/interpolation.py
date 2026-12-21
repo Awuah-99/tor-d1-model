@@ -13,14 +13,13 @@ A distillation cut [a, b] is the material that boils between a and b, so its
  Cut limits outside the measured range are rejected; the curve is never extrapolated.
 """
 from __future__ import annotations
-
-from pathlib import Path
 from typing import Literal
 
 import numpy as np
+import matplotlib.pyplot as plt
 from scipy.interpolate import PchipInterpolator
-from scipy.optimize import brentq
 
+from tor_d1.paths import DATASET_DIR, FIGURES_DIR
 from tor_d1.assay.curve import TBPCurve 
 
 Basis = Literal["vol", "wt"]
@@ -28,39 +27,84 @@ Basis = Literal["vol", "wt"]
 class PCHIP:
     """
     The cumulative TBP curve F(T) as a PCHIP interpolant, on a volume and a weight basis.
-
-    The recoveries must be strictly monotone, so that F can be inverted (find T from a recovery)
+    The recoveries must be strictly monotone, so that F can be inverted.
     """
     
-    def __init__(self, temperature, weight_recovery, volume_recovery,
-                 temperature_range, observations): 
-        self._t = temperature 
+    def __init__(self, temperature: np.ndarray, weight_recovery: np. ndarray,
+                 volume_recovery: np.ndarray, temperature_range: tuple,
+                 observations: int): 
+        self._t = np.asarray(temperature, dtype=float) 
         self.t_range = temperature_range
         self.obs = observations
-        data = {"wt": weight_recovery, "v": volume_recovery}
-        self._f = {basis: PchipInterpolator(self._t, y) for basis, y in data.items()}
+        self.data = {"wt":np.asarray(weight_recovery), "vol": np.asarray(volume_recovery)}
+
+        # Create PCHIP interpolants for both weight and volume
+        self._f = {basis: PchipInterpolator(self._t, y) for basis, y in self.data.items()}
+
         # Exact antiderivative of each interpolant, used for mean boiling point.
         self._integral = {basis: f.antiderivative() for basis, f in self._f.items()}
 
     @classmethod
-    def from_assay(cls):
-        """
-        Build the curve from the Bonny Light assay tables
-        """
-        tbp_curve = TBPCurve()
+    def from_assay(cls, dataset_dir: str | None = None) -> "PCHIP":
+        """Build the curve from the validated Bonny Light assay tables"""
+        tbp_curve = TBPCurve.from_assay(dataset_dir or DATASET_DIR)
         summary = tbp_curve.validate_tbp_data()
-        return cls(summary["temperature"], summary["weight_recovery"], summary["volume_recovery"],
-                   summary["temperature_range"], summary["observations"])
+
+        return cls(
+                temperature=summary["temperature"],
+                weight_recovery=summary["weight_recovery"],
+                volume_recovery=summary["volume_recovery"],
+                temperature_range=summary["temperature_range"],
+                observations=summary["observations"]
+            )
    
     @property
     def knots(self) -> np.ndarray:
-        """
-        The measured temperatures, in degrees C.
-        """
+        """The measured temperatures, in degrees C."""
         return self._t.copy()
 
-    def recovery(self, temperature, basis: Basis = "vol"):
+    def yield_cut(self, a: float, b: float, basis: Basis = "vol") -> float:
         """
-        F(T): percent of the crude distilled off by temperature
+        Compute the yield of a distillation cut [a, b] as F(b) - F(a).
+        Rejects inputs outside the measured range to prevent extrapolation.
         """
+        if a < self.t_range[0] or b > self.t_range[1]:
+            raise ValueError(
+                    f"Cut limits [{a}, {b}] are outside the measured temperature range."
+                    f"{self.t_range}. Extrapolation is not allowed."
+                )
+        if a >= b:
+            f_b = self._f[basis](a)
+            f_a = self._f[basis](a)
+        else:
+            f_b = self._f[basis](b)
+            f_a = self._f[basis](b)
+        return float(f_b - f_a)
+
+    def curve_estimate_plot(self) -> None:
+        """Visualize the smooth interpolant against raw assay data."""
+        FIGURES_DIR.mkdir(parent=True, exist_ok=True)
+        xx = np.linspace(self.t_range[0], self.t_range[1], 2001)
+
+        fig, ax = plt.subplots(figsize=(8, 4))
+        ax.scatter(self._t, self.data["vol"], color="red", label="Raw assay data")
+        ax.plot(xx, self._f["vol"](xx), color="black", label="PCHIP interpolation")
+
+        ax.set_legend()
+        ax.set_xlabel("Temperature (°C)")
+        ax.set_ylabel("Cumulative Volume Yield (%)")
+        ax.set_title("Bonny Light TBP Curve (Volume Basis)")
+
+        plt.savefig(FIGURES_DIR / "pchip_curve.png", dpi=300, bbox_inches="tight")
+        plt.close(fig)
+
+if __name__ == "__main__":
+    print("Loading and Interpolating assay data....")
+    model = PCHIP.from_assay()
+
+    print(f"Temperature range: {model.t_range[0]}°C to {model.t_range[1]}°C")
+    print(f"Observations: {model.obs}")
+
+    model.curve_estimate_plot()
+    print("Plot saved to figures/pchip_curve.png")
        

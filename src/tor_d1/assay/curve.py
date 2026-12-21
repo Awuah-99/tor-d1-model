@@ -54,7 +54,7 @@ class TBPCurve:
         V = np.asarray(self._v, dtype=float)
         if not (T.ndim == W.ndim == V.ndim == 1):
             raise ValueError("All inputs must be one-dimensional.")
-        if not (len(T) == len(W) = len(V)):
+        if not (len(T) == len(W) == len(V)):
             raise ValueError("Input arrays must have equal lengths.")
         if not (np.all(np.isfinite(T)) and np.all(np.isfinite(W)) and np.all(np.isfinite(V))):
             raise ValueError("Dataset contains NaN or infinite values")
