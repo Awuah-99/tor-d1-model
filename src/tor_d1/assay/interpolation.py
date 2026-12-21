@@ -83,14 +83,14 @@ class PCHIP:
 
     def curve_estimate_plot(self) -> None:
         """Visualize the smooth interpolant against raw assay data."""
-        FIGURES_DIR.mkdir(parent=True, exist_ok=True)
+        FIGURES_DIR.mkdir(parents=True, exist_ok=True)
         xx = np.linspace(self.t_range[0], self.t_range[1], 2001)
 
         fig, ax = plt.subplots(figsize=(8, 4))
         ax.scatter(self._t, self.data["vol"], color="red", label="Raw assay data")
         ax.plot(xx, self._f["vol"](xx), color="black", label="PCHIP interpolation")
 
-        ax.set_legend()
+        ax.legend()
         ax.set_xlabel("Temperature (°C)")
         ax.set_ylabel("Cumulative Volume Yield (%)")
         ax.set_title("Bonny Light TBP Curve (Volume Basis)")

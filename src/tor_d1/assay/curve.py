@@ -29,8 +29,12 @@ class TBPCurve:
     @classmethod    
     def from_assay(cls, dataset_dir: Path = DATASET_DIR) -> "TBPCurve":
         """ Build the curve from the Bonny Light table."""
-        curve = pd.read_parquet(Path(dataset_dir) / "03_tbp_distillation")
-        return cls(curve["Temperatures_C"], curve["Yield_wt_percent"], curve["Yield_vol_percent"])
+        curve = pd.read_parquet(Path(dataset_dir) / "03_tbp_distillation.parquet")
+        return cls(
+                curve["Temperature_C"],
+                curve["Yield_wt_percent"],
+                curve["Yield_vol_percent"]
+        )
 
     def _check_recovery(self, name: str, values: np.ndarray, tolerance: float) -> None:
         """A cumulative recovery lies in [0, 100] % and never decrease with temperature."""
