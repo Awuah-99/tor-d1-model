@@ -2,16 +2,16 @@
 
 ## 1. Context and Motivation
 Air cooling is energy-intensive at tropical ambient temperatures, and imported commercial dielectric
-fluids are expensive [add sources]. Single-phase immersion cooling removes heat by submerging
+fluids are expensive [4]. Single-phase immersion cooling removes heat by submerging
 electronics in a dielectric liquid. The fluid's density, viscosity, specific heat, thermal conductivity
 and flash point together decide how well and how safely it works. A refinery separates crude oil into
 cuts by boiling range, so the choice of cut points is a design variable that changes all of these
 properties at once.
 
-Tema Oil Refinery (TOR) processes light, sweet crude. This project uses the Bonny Light assay as a
+Tema Oil Refinery (TOR) processes light, sweet crude[3]. This project uses the Bonny Light assay as a
 proxy for its streams and asks which gas oil cut could, after hydrotreating, serve as a safe,
 high-performance immersion coolant. Commercial hydrocarbon fluids such as TotalEnergies BioLife 4
-provide the benchmark [add source].
+provide the benchmark [2].
 
 ## 2. Research Problem
 Which distillation cut points $[a, b]$ (in °C) on the True Boiling Point (TBP) curve minimise the peak
@@ -40,7 +40,7 @@ a_{\min}\leq a<b\leq b_{\max}
 $$
 
 
-The 150 °C limit comes from the Open Compute Project (OCP) immersion-fluid requirements [add source].
+The 150 °C limit comes from the Open Compute Project (OCP) immersion-fluid requirements [1].
 $\varepsilon$ (for example 0.05) and $Y_{\min}$ are design choices, and the results will be reported for
 a range of both. The problem is nonlinear and chance-constrained. No convexity is assumed.
 
@@ -60,7 +60,7 @@ shortfall is itself a result.
 2. **Thermal model.** Solve 2D laminar natural convection around a heated block (a stand-in for a GPU)
    in the candidate fluid, coupling conduction in the block to the Boussinesq flow in the liquid.
 3. **Verification and surrogate.** Verify the solver on the differentially heated cavity benchmark
-   [add reference], reporting mesh convergence and the observed order of accuracy. Then build a cheap
+   [2], reporting mesh convergence and the observed order of accuracy. Then build a cheap
    surrogate (a Gaussian process or polynomial response surface) from solver runs, with its error
    checked on held-out cases.
 4. **Uncertainty and optimisation.** Model the errors in the estimated properties as random variables,
