@@ -45,7 +45,7 @@ class PCHIP:
         self._integral = {basis: f.antiderivative() for basis, f in self._f.items()}
 
     @classmethod
-    def from_assay(cls, dataset_dir: str | None = None) -> "PCHIP":
+    def from_curve(cls, dataset_dir: str | None = None) -> "PCHIP":
         """Build the curve from the validated Bonny Light assay tables"""
         tbp_curve = TBPCurve.from_assay(dataset_dir or DATASET_DIR)
         summary = tbp_curve.validate_tbp_data()
@@ -58,11 +58,7 @@ class PCHIP:
                 observations=summary["observations"]
             )
    
-    @property
-    def knots(self) -> np.ndarray:
-        """The measured temperatures, in degrees C."""
-        return self._t.copy()
-
+    
     def yield_cut(self, a: float, b: float, basis: Basis = "vol") -> float:
         """
         Compute the yield of a distillation cut [a, b] as F(b) - F(a).
@@ -75,10 +71,10 @@ class PCHIP:
                 )
         if a >= b:
             f_b = self._f[basis](a)
-            f_a = self._f[basis](a)
+            f_a = self._f[basis](b)
         else:
             f_b = self._f[basis](b)
-            f_a = self._f[basis](b)
+            f_a = self._f[basis](a)
         return float(f_b - f_a)
 
     def curve_estimate_plot(self) -> None:
@@ -100,10 +96,12 @@ class PCHIP:
 
 if __name__ == "__main__":
     print("Loading and Interpolating assay data....")
-    model = PCHIP.from_assay()
+    model = PCHIP.from_curve()
 
     print(f"Temperature range: {model.t_range[0]}°C to {model.t_range[1]}°C")
     print(f"Observations: {model.obs}")
+
+    print(f"Yield for 80 C to 150 C:  {model.yield_cut(80.0, 150.0)} %")
 
     model.curve_estimate_plot()
     print("Plot saved to figures/pchip_curve.png")
