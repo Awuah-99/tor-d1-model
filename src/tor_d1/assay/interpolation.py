@@ -57,8 +57,17 @@ class PCHIP:
                 temperature_range=summary["temperature_range"],
                 observations=summary["observations"]
             )
-   
     
+    def t_avg(self, a: float, b: float) -> float:
+        """Calculate the mean-boiling point for a cut."""
+        return ((b * self._f(b) - a * self._f(a) - (self._integral(b) - self._integral(a))) / 
+                (self._f(b) - self._f(a)))
+    
+    def t_at(self, p):
+        """Estimate p-percent point """
+        return brentq(lambda t: self._f(t) - p, self.t_range[0], self.t_range[1])
+
+
     def yield_cut(self, a: float, b: float, basis: Basis = "vol") -> float:
         """
         Compute the yield of a distillation cut [a, b] as F(b) - F(a).
