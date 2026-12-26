@@ -104,17 +104,54 @@ class PCHIP:
         FIGURES_DIR.mkdir(parents=True, exist_ok=True)
         xx = np.linspace(self.t_range[0], self.t_range[1], 2001)
 
-        fig, ax = plt.subplots(figsize=(8, 4))
-        ax.scatter(self._t, self.data["vol"], color="red", label="Raw assay data")
-        ax.plot(xx, self._f["vol"](xx), color="black", label="PCHIP interpolation")
+        plt.rcParams.update({
+            "font.family": "serif",
+            "font.serif": ["Computer Modern Roman", "Times New Roman", "DejaVu Serif"],
+            "mathtext.fontset": "cm",
+            "axes.labelsize": 11,
+            "font.size": 10,
+            "legend.fontsize": 9,
+            "xtick.labelsize": 9,
+            "ytick.labelsize": 9,
+            "axes.linewidth": 0.8,
+            "xtick.major.width": 0.8,
+            "ytick.major.width": 0.8, 
+            "lines.linewidth": 1.5,
+            "figure.dpi": 150,
+            "savefig.dpi": 300,
+            "savefig.bbox": "tight",
+            "axes.grid": False,
+            })
 
-        ax.legend()
-        ax.set_xlabel("Temperature (°C)")
-        ax.set_ylabel("Cumulative Volume Yield (%)")
-        ax.set_title("Bonny Light TBP Curve (Volume Basis)")
+        fig, ax = plt.subplots(figsize=(6.0, 3.8))
 
-        plt.savefig(FIGURES_DIR / "pchip_curve.png", dpi=300, bbox_inches="tight")
+        ax.scatter(
+                self._t, self.data["vol"],
+                s=32, facecolors="none", edgecolors="black",
+                linewidths=0.9, zorder=3, label="Assay data"
+        )
+
+        # PCHIP curve
+        ax.plot(
+            xx, self._f["vol"](xx),
+            color="black", linewidth=1.6, zorder=2,
+            label="PCHIP interpolation"
+        )
+
+        ax.set_xlabel(r"Temperature (°C)")
+        ax.set_ylabel(r"Cumulative volume yield (%)")
+        ax.set_title("Bonny Light TBP Curve", pad=8)
+
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+        ax.legend(frameon=False, loc="lower right")
+        fig.tight_layout()
+
+        out_path = FIGURES_DIR / "pchip_curve.png"
+        plt.savefig(out_path, dpi=300, bbox_inches="tight")
         plt.close(fig)
+        print(f"Plot saved to {out_path}")
 
 if __name__ == "__main__":
     print("Loading and Interpolating assay data....")
@@ -126,5 +163,4 @@ if __name__ == "__main__":
     print(f"Yield for 80 C to 150 C:  {model.yield_cut(80.0, 150.0)} %")
 
     model.curve_estimate_plot()
-    print("Plot saved to figures/pchip_curve.png")
        
