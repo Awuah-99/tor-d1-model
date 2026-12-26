@@ -18,6 +18,7 @@ from typing import Literal
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import PchipInterpolator
+from scipy.optimize import brentq
 
 from tor_d1.paths import DATASET_DIR, FIGURES_DIR
 from tor_d1.assay.curve import TBPCurve 
@@ -58,14 +59,26 @@ class PCHIP:
                 observations=summary["observations"]
             )
     
-    def t_avg(self, a: float, b: float) -> float:
+    def t_avg(self, a: float, b: float, basis: Basis = "vol") -> float:
         """Calculate the mean-boiling point for a cut."""
-        return ((b * self._f(b) - a * self._f(a) - (self._integral(b) - self._integral(a))) / 
-                (self._f(b) - self._f(a)))
+        if a < self.t_range[0] or b > self.t_range[1] or a >= b:
+            raise ValueError(
+                    f"Cut limits [{a}, {b}] are outside the measured temperature range."
+                    f"{self.t_range}. Extrapolation is not allowed."
+                  )
+        F = self._f[basis]
+        I = self._integral[basis]
+        denom = F(b) - F(a)
+        if denom <= 0:
+            raise ValueError("Zero or negative yield")
+        return float((b*F(b) - a*F(a) - (I(b) - I(a))) / denom)
     
-    def t_at(self, p):
-        """Estimate p-percent point """
-        return brentq(lambda t: self._f(t) - p, self.t_range[0], self.t_range[1])
+    def t_at(self, a: float, b: float, p: float, basis: Basis = "vol") -> float:
+        """Temperature at which p % of the cut [a,b] has boiled off."""
+        Fa = self._f[basis](a)
+        Fb = self._f[basis](b)
+        target = Fa + (p/100.0) * (Fb - Fa)
+        return brentq(lambda t: self._f[basis](t) - target, a, b)
 
 
     def yield_cut(self, a: float, b: float, basis: Basis = "vol") -> float:

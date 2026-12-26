@@ -42,7 +42,7 @@ import pandas as pd
 
 from tor_d1.paths import DATASET_DIR
 from tor_d1.assay.interpolation import PCHIP
-# from tor_d1.properties import correlations as corr
+from tor_d1.properties import correlations as corr
 # from tor_d1.properties.commercial_fluids import REFERENCE_TEMPERATURE_C, load_commercial_fluids
 
 # cuts with a density and a K_W
