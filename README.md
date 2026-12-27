@@ -10,7 +10,7 @@ hydrocarbon fractions from the Tema Oil Refinery (TOR) for single-phase immersio
 
 ## The Problem
 Air cooling is energy-intensive at tropical ambient temperatures, and imported commercial dielectric
-fluids are expensive [source]. Tema Oil Refinery (TOR) processes light, sweet crude such as Jubilee, salt-pond and Bonny Light crude oils [source]; this project uses the Bonny Light assay as a proxy and asks: *which gas oil cut could, after hydrotreating, serve as a safe, high-performance coolant?*
+fluids are expensive [4]. Tema Oil Refinery (TOR) processes light, sweet crude such as Jubilee, salt-pond and Bonny Light crude oils [3]; this project uses the Bonny Light assay as a proxy and asks: *which gas oil cut could, after hydrotreating, serve as a safe, high-performance coolant?*
 
 ## The Mathematical Approach
 The Problem is posed as an **uncertainty-aware, constrained optimisation** over distillation cut points $[T_{start}, T_{end}]$ on the True Boiling Point (TBP) curve:
