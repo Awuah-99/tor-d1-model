@@ -10,7 +10,7 @@ hydrocarbon fractions from the Tema Oil Refinery (TOR) for single-phase immersio
 
 ## The Problem
 Air cooling is energy-intensive at tropical ambient temperatures, and imported commercial dielectric
-fluids are expensive [source]. Tema Oil Refinery (TOR) processes light, sweet crude; this project uses the Bonny Light assay as a proxy and asks: *which gas oil cut could, after hydrotreating, serve as a safe, high-performance coolant?*
+fluids are expensive [source]. Tema Oil Refinery (TOR) processes light, sweet crude such as Jubilee, salt-pond and Bonny Light crude oils [source]; this project uses the Bonny Light assay as a proxy and asks: *which gas oil cut could, after hydrotreating, serve as a safe, high-performance coolant?*
 
 ## The Mathematical Approach
 The Problem is posed as an **uncertainty-aware, constrained optimisation** over distillation cut points $[T_{start}, T_{end}]$ on the True Boiling Point (TBP) curve:
@@ -26,5 +26,33 @@ The Problem is posed as an **uncertainty-aware, constrained optimisation** over 
  ```bash
     pip install -r requirements.txt
     make test
-```    
+```
 
+# REFERENCES
+
+<a id="1">[1]</a>
+Open Compute Project (OCP). (2021). *Advanced Cooling Solutions (ACS) Project: Immersion Cooling Fluid Requirements*. (Specifies safety thresholds, including flash point > 150 °C for Class IIIB combustible liquids, aligning with NFPA 30 standards).
+
+<a id="2">[2]</a>
+TotalEnergies. (2023). *BioLife 4: High-Performance Dielectric Fluid for Immersion Cooling – Technical Datasheet*. (Used as the commercial benchmark for thermophysical properties and performance).
+
+<a id="3">[3]</a>
+Appenteng, M. K., et al. (2013). "Physiochemical characterization of the Jubilee crude oil." *Elixir Applied Chemistry*, 54, 12513-12517. (Source for west african sweet ligth crude characterization).
+
+<a id="4">[4]</a>
+Collins, D. (2023). "Immersion Cooling Fluids in the AI Era: Cost and Performance Trade-offs." *Soltex Inc. Technical Brief*. (Highlights the high cost and supply-chain constraints of imported commercial dielectric fluids).
+
+<a id="5">[5]</a>
+de Vahl Davis, G. (1983). "Natural convection of air in a square cavity: a bench mark numerical solution." *International Journal for Numerical Methods in Fluids*, 3(3), 249-264. (The gold-standard analytical benchmark for verifying 2D laminar natural convection solvers).
+
+<a id="6">[6]</a>
+Mariami, I. (2024). *Evaluating Immersion Cooling Fluids: A Comparative Analysis*. Inventec White Paper. (Supplementary industry perspective on dielectric fluid performance metrics).
+
+# Documents:
+
+## The decision variables a, b
+## The Objective function
+## The physical constraints
+## The uncertainty variables
+## The governing heat-transfer equations.
+## The assumptions behind the initial 2D model
