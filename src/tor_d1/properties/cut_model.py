@@ -1,6 +1,6 @@
 """
-cut_model.py:   This module builds a small model from the assay's own cuts and carries an 
-                uncertainty with every estimate.
+cut_model.py:   properties of a distillation cut [a, b], each with a standard uncertainty.
+
 
 Properties estimated
 ---------------------
@@ -40,25 +40,26 @@ from pprint import pprint
 import numpy as np
 import pandas as pd
 
-from tor_d1.paths import DATASET_DIR
+from tor_d1.paths import DATASET_DIR, RAW_DATA_DIR
 from tor_d1.assay.interpolation import PCHIP
 from tor_d1.properties import correlations as corr
-# from tor_d1.properties.commercial_fluids import REFERENCE_TEMPERATURE_C, load_commercial_fluids
+
+COMMERCIAL_CSV = RAW_DATA_DIR / "commercial_dielectric_fluids.csv"
 
 # cuts with a density and a K_W
 DENSITY_CUTS = ("KEROSENE", "GASOIL", "VACUUM DISTILLATE")
+VISCOSITY_CUTS = ("KEROSENE", "GASOIL")
+FLASH_CUTS = ("KEROSENE", "GASOIL")
 
 # temperature at the recorded viscosities
 VISCOSITY_ANCHOR_C = 50.0
+
 # second reported temperature (gas oils)
 VISCOSITY_SLOPE_ANCHOR = 100.0
 
 @dataclass(frozen=True)
 class Estimate:
-    """
-    A value with one standard uncertainty, and the degree of freedom of the
-    fit behind it.
-    """
+    """A value, one standard uncertainty and the degrees of freedom behind it."""
     value: float
     std: float
     dof: Optional[int] = None
@@ -68,30 +69,91 @@ class Estimate:
         return self.std / abs(self.value)
 
 @dataclass(frozen=True)
-class CutProperties:
-    """
-    Estimated properties of the cut [a, b] at `temperature_C`.
+class LineFit:
+    """Least-squares line y = intercept + slope * x."""
+    slope: float
+    intercept: float
+    s: float             # residual standard deviation, n - 2 in the denominator
+    n: int
+    x_mean: float
+    sxx: float
 
-    Units: temperatures in C, yields in % of the crude, density kg/m3, viscosity mm2/s,
-    flash point C, specific heat KJ/(kg K), thermal conductivity W/(m K), expansion 1/K.
-    """
+    @classmethod
+    def fit(cls, x: np.ndarray, y: np.ndarray) -> "LineFit":
+        pass
+    
+    def predict(self, x: float) -> Estimate:
+        pass
+
+@dataclass(frozen=True)
+class CutProperties:
+    """Estimated properties of the cut [a, b] at temperature_c."""
+    a: float
+    b: float
+    temperature_c: float
+    yield_vol: float                # % of crude
+    flash_point: Estimate           # C
+    density: Estimate               # kg/m3, at temperature_c
+    viscosity: Estimate             # mm2/s, at temperature_c
+    specific_heat: Estimate         # kJ/(kg K)
+    thermal_conductivity: Estimate  # W/(m K)
+    expansion: Estimated            # 1/K
+
+
+@dataclass(frozen=True)
+class CutModel:
     def __init__(self, curve: PCHIP, cuts: pd.DataFrame):
-        self.model =  curve
+        self.curve =  curve
         self.cuts  = cuts
 
-    def yield_validation(self) -> pd.DataFrame:
-        """
-        One row per reported cut inside the measured range and per basis (volume, weight):
-        reported yield, interpolated yield and the error in percentage points.
-        """
+    @classmethod
+    def from_assay(cls, dataset_dir: Path = DATASET_DIR) -> "CutModel":
+        curve = PCHIP.from_curve(dataset_dir)
+        low, high = curve.t_range
+        table = pd.read_parquet(Path(dataset_dir / "04_tbp_cuts.parquet"))
+        inside = table.Tmax_C.notna() & (table.Tmin_C >= low) & (table.Tmax_C <= high)]
+        return cls(curve, table[inside].reset_index(drop=True))
+
+    def yield_validation(self) -> pd.DataFrame: 
         rows = []
         for r in self.cuts.itertuples():
             for basis, reported in (("vol", r.Yield_vol_percent), ("wt", r.Yield_wt_percent)):
-                interpolated = self.model.yield_cut(r.Tmin_C, r.Tmax_C, basis)
+                value = self.curve.yield_cut(r.Tmin_C, r.Tmax_C, basis)
                 rows.append(dict(cut=r.Cut, range_c=r.Range_C, basis=basis, reported=reported,
-                             interpolated=interpolated, error_pp=interpolated - reported))
-
+                             interpolated=value, error_pp=value - reported))
         return pd.DataFrame(rows)
+
+    def fit_flash_point(self, cuts: pd.DataFrame) -> LineFit:
+        
+
+        pass
+    
+    def fit_watson_k(self, cuts: pd.DataFrame) -> LineFit:
+        pass
+
+    def fit_viscosity(self, cuts: pd.DataFrame) -> LineFit:
+        pass
+
+    def walther_b(self, cuts: pd.DataFrame) -> Estimate:
+        pass 
+
+    def commercial_errors(self) -> tuple[float, float]:
+        """
+        Relative errors of Cragoe heat capacity and conductivity against the four commercial
+        fluids (40 C).
+        """
+        fluids = pd.read_csv(COMMERCIAL_CSV)
+        fluids["density_at_15_C"] = corr.density_15_from_density_at(fluids["density_kg_m3"],
+                                40.0, expansion_rate_1_k)
+        fluids["cp_est"] = corr.cragoe_specific_heat(fluids["density_at_15_C"], 40.0)
+        fluids["k_est"] = corr.cragoe_thermal_conductivity(fluids["density_at_15_C"], 40.0)
+        fluids["cp_err_%"] = 100 * (fluids.cp_est / fluids.specific_heat_kj_kg_k - 1)
+        fluids["k_err_%"] = 100 * (fluids.k_est / fluids.thermal_conductivity_w_m_k - 1)
+        # TODO: RMSPE %, AAPE %, Parity plot +/- 5%&10% lines, percentage deviation
+
+
+    def predict(self, a: float, b: float, temperature_c: float) -> CutProperties:
+
 
     def property_validation(self) -> pd.DataFrame:
         """
@@ -99,33 +161,5 @@ class CutProperties:
         reported value, in-sample and leave-one-out.
         """
         pass
-    def commercial_fluids_validation(self):
-        """
-        The cragoe heat capacity and conductivity against the four commercial fluids.
-        """
-
-    @classmethod
-    def from_pchip(cls, dataset_dir: Path = DATASET_DIR) -> "CutProperties":
-        model = PCHIP.from_curve()
-        low, high = model.t_range[0], model.t_range[1]
-        c_ = pd.read_parquet(Path(dataset_dir / "04_tbp_cuts.parquet"))
-        cuts = c_[c_.Tmax_C.notna() & (c_.Tmin_C >= low) & (c_.Tmax_C <= high)]
-        return cls(curve=model, cuts=cuts)
-
-    _PROPERTIES = {
-    "density_15c": ("Density", 15.0, lambda p: p.density.value),
-    "viscosity_50c": ("Visc_50C", 50.0, lambda p: p.viscosity.value),
-    "viscosity_100c": ("Visc_100C", 100.0, lambda p: p.viscosity.value),
-    "flash_point": ("Flash_Point", REFERENCE_TEMPERATURE_C, lambda p: p.flash_point.value),
-    }
-
-    _MODEL_CUTS = {"density_15c": ("KEROSENE", "GASOIL", "VACUUM DISTILLATE"),
-               "viscosity_50c": ("KEROSENE", "GASOIL"),
-               "viscosity_100c": ("GASOIL",),
-               "flash_point": ("KEROSENE", "GASOIL")}
         
 if __name__ == "__main__":
-    properties = CutProperties.from_pchip()
-    print(" Validating interpolated yields against reported yields ...")
-    results = properties.yield_validation()
-    pprint(results)

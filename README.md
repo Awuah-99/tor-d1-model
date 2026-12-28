@@ -28,7 +28,7 @@ The Problem is posed as an **uncertainty-aware, constrained optimisation** over 
     make test
 ```
 
-# REFERENCES
+## REFERENCES
 
 <a id="1">[1]</a>
 Open Compute Project (OCP). (2021). *Advanced Cooling Solutions (ACS) Project: Immersion Cooling Fluid Requirements*. (Specifies safety thresholds, including flash point > 150 °C for Class IIIB combustible liquids, aligning with NFPA 30 standards).
@@ -48,7 +48,7 @@ de Vahl Davis, G. (1983). "Natural convection of air in a square cavity: a bench
 <a id="6">[6]</a>
 Mariami, I. (2024). *Evaluating Immersion Cooling Fluids: A Comparative Analysis*. Inventec White Paper. (Supplementary industry perspective on dielectric fluid performance metrics).
 
-# Documents:
+## Documents:
 
 ## The decision variables a, b
 ## The Objective function

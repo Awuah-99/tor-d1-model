@@ -17,3 +17,9 @@ de Vahl Davis, G. (1983). "Natural convection of air in a square cavity: a bench
 
 <a id="6">[6]</a> 
 Mariami, I. (2024). *Evaluating Immersion Cooling Fluids: A Comparative Analysis*. Inventec White Paper. (Supplementary industry perspective on dielectric fluid performance metrics).
+
+<a id="7">[7]</a>
+R. E. Manning (1974)
+“Computational Aids for Kinematic Viscosity Conversions from 100 to 210 °F to 40 and 100 °C”
+Journal of Testing and Evaluation, Vol. 2, No. 6, pp. 522–528.
+DOI: [10.1520/JTE11686J](https://doi.org/10.1520/JTE11686J)

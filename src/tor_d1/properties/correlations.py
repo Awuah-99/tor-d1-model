@@ -12,6 +12,8 @@ in degrees Rankine and SG the specific gravity (watson and Nelson, 1933).
 
 Thermal expansion of petroleum oils of 15 to 34.9 API (gas oils): 0.00040  per F,
 Group 1 of the NBS volume correction tables (supplement to Circular C410).
+
+
 """
 from __future__ import annotations
 
@@ -68,7 +70,7 @@ def cragoe_specific_heat(density_15, temperature_c):
     temp = _fahrenheit(temperature_c)
     return ((0.388 + 0.00045*temp) / np.sqrt(sg) * _kJ_PER_KG_K_PER_BTU_PER_LB_F)
 
-def cragoe_thermal_conductivity(density_15: float, temperature_c):
+def cragoe_thermal_conductivity(density_15, temperature_c):
     """Thermal conductivity in W/m.K of a liquid petroleum fractions"""
     sg = specific_gravity(density_15)
     temp = _fahrenheit(temperature_c)
