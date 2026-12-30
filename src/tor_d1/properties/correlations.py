@@ -97,3 +97,18 @@ def walther_viscosity(viscosity_ref, temperature_ref_c, temperature_c, slope_b):
     target = a - slope_b * np.log10(temperature_c + 273.15)
     return brentq(lambda nu: _walther_w(nu) - target, 0.2, 1.0e6, xtol=1e-10)
 
+def expansion_coefficient(density_15):
+    """NBS C410 supplement (1937) coefficient, 1/K, for groups 0 to 2."""
+    api = 141.5 / specific_gravity(density_15) - 131.5
+    if api < 15.0:
+        per_f = 0.00035
+    elif api < 35.0:
+        per_f = 0.00040
+    elif api < 51.0:
+        per_f = 0.00050
+    else:
+        raise ValueError("lighter than group 2: outside this function's range")
+    return per_f * 1.8
+
+
+

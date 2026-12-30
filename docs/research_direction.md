@@ -68,7 +68,7 @@ The result is a trade-off curve between peak temperature and flash-point probabi
 
 ## 6. Scope and Limitations
 - **Assay proxy:** The Bonny Light assay is one sample of one crude. It stands in for TOR's streams and does not describe them exactly.
-- **Refining:** The raw 230–375 °C gas oil in the assay contains about 1,400 ppm sulphur, against a target below 0.01 ppm, so deep hydrotreating and dearomatisation are assumed. Their effect on the properties is a major source of uncertainty. It is represented through $\xi$, not modelled.
+- **Refining:** The raw 230–375 °C gas oil in the assay contains about 1,400 ppm sulphur, against a target below 10 ppm, so deep hydrotreating and dearomatisation are assumed. Their effect on the properties is a major source of uncertainty. It is represented through $\xi$, not modelled.
 - **Missing data:** The assay gives no thermal conductivity, specific heat, aromatics content for gas oil, or dielectric strength. These are estimated, and dielectric strength is not modelled at all.
 - **Excluded:** Dielectric breakdown, long-term ageing, material compatibility, and cost are outside this study. Flash point is enforced as a probabilistic constraint, not a hard one.
 - **Geometry:** A 2D laminar model does not capture 3D or turbulent tank behaviour or realistic rack geometry. It is a first-principles baseline.

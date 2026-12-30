@@ -73,17 +73,30 @@ class LineFit:
     """Least-squares line y = intercept + slope * x."""
     slope: float
     intercept: float
-    s: float             # residual standard deviation, n - 2 in the denominator
+    s: float            
     n: int
     x_mean: float
     sxx: float
 
     @classmethod
     def fit(cls, x: np.ndarray, y: np.ndarray) -> "LineFit":
-        pass
+        x = np.asarray(x, dtype=float)
+        y = np.asarray(y, dtype=float)
+        n = x.size
+        if n < 3:
+            raise ValueError("need at least 3 points to estimate the error")
+        slope, intercept = np.polyfit(x, y, 1)
+        residual = y - (intercept + slope * x)
+        s = np.sqrt(np.sum(residual**2) / (n - 2))
+        x_mean = x.mean()
+        sxx = np.sum((x - x_mean)**2)
+        return cls(slope, intercept, s, n, x_mean, sxx)
+        
     
     def predict(self, x: float) -> Estimate:
-        pass
+        value = self.intercept + self.slope * x
+        std = self.s * np.sqrt(1 + 1/self.n + (x - self.x_mean)**2 / self.sxx)
+        return Estimate(value, std, self.n - 2)
 
 @dataclass(frozen=True)
 class CutProperties:
@@ -99,8 +112,6 @@ class CutProperties:
     thermal_conductivity: Estimate  # W/(m K)
     expansion: Estimated            # 1/K
 
-
-@dataclass(frozen=True)
 class CutModel:
     def __init__(self, curve: PCHIP, cuts: pd.DataFrame):
         self.curve =  curve
@@ -111,7 +122,7 @@ class CutModel:
         curve = PCHIP.from_curve(dataset_dir)
         low, high = curve.t_range
         table = pd.read_parquet(Path(dataset_dir / "04_tbp_cuts.parquet"))
-        inside = table.Tmax_C.notna() & (table.Tmin_C >= low) & (table.Tmax_C <= high)]
+        inside = table.Tmax_C.notna() & (table.Tmin_C >= low) & (table.Tmax_C <= high)
         return cls(curve, table[inside].reset_index(drop=True))
 
     def yield_validation(self) -> pd.DataFrame: 
@@ -123,19 +134,46 @@ class CutModel:
                              interpolated=value, error_pp=value - reported))
         return pd.DataFrame(rows)
 
-    def fit_flash_point(self, cuts: pd.DataFrame) -> LineFit:
-        
-
-        pass
+    def fit_flash_point(self, cuts: Optional[pd.DataFrame] = None) -> LineFit:
+        cut = self.cuts if cuts is None else cuts
+        rows = []
+        for _, r in cuts.iterrows():
+            if r.Cut not in FLASH_CUTS:
+                continue
+            t10 = float(self.curve.t_at(r.Tmin_C, r.Tmax_C, 10))
+            fp = float(r.Flash_Point)
+            rows.append((t10, fp))
+        return LineFit.fit(*zip(*rows))
     
-    def fit_watson_k(self, cuts: pd.DataFrame) -> LineFit:
-        pass
+    def fit_watson_k(self, cuts: Optional[pd.DataFrame] = None) -> LineFit:
+        cuts = self.cuts if cuts is None else cuts
+        rows = []
+        for _, r in cuts.iterrows():
+            if r.Cut not in DENSITY_CUTS:
+                continue
+            tm = float(self.curve.t_avg(r.Tmin_C, r.Tmax_C))
+            k_ = float(corr.watson_k(tm, r.Density))
+            rows.append((tm, k_))
+        return LineFit.fit(*zip(*rows))
 
-    def fit_viscosity(self, cuts: pd.DataFrame) -> LineFit:
-        pass
+    def fit_viscosity(self, cuts: Optional[pd.DataFrame] = None) -> LineFit:
+        cuts = self.cuts if cuts is None else cuts
+        rows = []
+        for _, r in cuts.iterrows():
+            if r.Cut not in VISCOSITY_CUTS:
+                continue
+            tm = float(self.curve.t_avg(r.Tmin_C, r.Tmax_C))
+            vis = np.log(float(r.Visc_50C))
+            rows.append((tm, vis))
+        return LineFit.fit(*zip(*rows))
 
-    def walther_b(self, cuts: pd.DataFrame) -> Estimate:
-        pass 
+    def walther_b(self) -> Estimate:
+        g = self.cuts[self.cuts.Cut == "GASOIL"]
+        b = np.array([corr.walther_slope(r.Visc_50C, VISCOSITY_ANCHOR_C,
+                                         r.Visc_100C, VISCOSITY_SLOPE_ANCHOR)
+                      for r in g.itertuples()])
+        return Estimate(b.mean(), b.std(ddof=1) * np.sqrt(1 + 1/b.size), b.size - 1)
+        
 
     def commercial_errors(self) -> tuple[float, float]:
         """
@@ -144,22 +182,106 @@ class CutModel:
         """
         fluids = pd.read_csv(COMMERCIAL_CSV)
         fluids["density_at_15_C"] = corr.density_15_from_density_at(fluids["density_kg_m3"],
-                                40.0, expansion_rate_1_k)
+                                40.0, fluids["expansion_rate_1_k"])
         fluids["cp_est"] = corr.cragoe_specific_heat(fluids["density_at_15_C"], 40.0)
         fluids["k_est"] = corr.cragoe_thermal_conductivity(fluids["density_at_15_C"], 40.0)
-        fluids["cp_err_%"] = 100 * (fluids.cp_est / fluids.specific_heat_kj_kg_k - 1)
-        fluids["k_err_%"] = 100 * (fluids.k_est / fluids.thermal_conductivity_w_m_k - 1)
-        # TODO: RMSPE %, AAPE %, Parity plot +/- 5%&10% lines, percentage deviation
+        fluids["cp_err_%"] = (fluids.cp_est / fluids.specific_heat_kj_kg_k - 1)
+        fluids["k_err_%"] = (fluids.k_est / fluids.thermal_conductivity_w_m_k - 1)
+        rms = lambda col: float(np.sqrt(np.mean((fluids[col])**2)))
+        return rms("cp_err_%"), rms("k_err_%")
 
+    def expansion_estimate(self) -> Estimate:
+        """Gas oil expansion coefficient, with its error against the commercial fluids."""
+        reported = pd.read_csv(COMMERCIAL_CSV)["expansion_rate_1_k"]
+        value = corr.EXPANSION_COEFFICIENT_GASOIL
+        rms = float(np.sqrt(np.mean((value / reported - 1)**2)))
+        return Estimate(value, value * rms, reported.size)
 
     def predict(self, a: float, b: float, temperature_c: float) -> CutProperties:
+        yield_vol = self.curve.yield_cut(a, b, "vol")
+        t_avg = self.curve.t_avg(a, b)
+        t10 = self.curve.t_at(a, b, 10)
 
+        flash = self.fit_flash_point().predict(t10)
+
+        # density: K_W -> density at 15 C -> density at temperature_c
+        k_w = self.fit_watson_k().predict(t_avg)
+        rho_15 = float(corr.density_from_watson_k(t_avg, k_w.value))
+        rho = float(corr.density_at_temperature(rho_15, temperature_c))
+        density = Estimate(rho, rho * k_w.relative_std, k_w.dof)
+
+        # viscosity: ln(nu at 50 C), then Walther to temperature_c
+        ln_nu = self.fit_viscosity().predict(t_avg)
+        slope = self.walther_b()
+
+        def nu_at(ln_nu_50: float, slope_b: float) -> float:
+            return corr.walther_viscosity(np.exp(ln_nu_50), VISCOSITY_ANCHOR_C,
+                                          temperature_c, slope_b )
+
+        nu = nu_at(ln_nu.value, slope.value)
+        from_fit = nu_at(ln_nu.value + ln_nu.std, slope.value) - nu
+        from_slope = nu_at(ln_nu.value, slope.value + slope.std) - nu
+        dof = ln_nu.dof if temperature_c == VISCOSITY_ANCHOR_C else min(ln_nu.dof, slope.dof)
+        viscosity = Estimate(nu, float(np.hypot(from_fit, from_slope)), dof)
+
+        # heat capacity and conductivity: Cragoe, error from
+
+        return CutProperties(
+                a=a, b=b, temperature_c=temperature_c, yield_vol=yield_vol,
+                flash_point=flash, density=density, viscosity=viscosity,
+                specific_heat=Estimate(cp, cp * cp_error, n_fluids),
+                thermal_conductivity=Estimate(k, k * k_error, n_fluids),
+                expansion=self.expansion_estimate(),
+             )
+        
 
     def property_validation(self) -> pd.DataFrame:
         """
         Estimated density, viscosity and flash point of every reported cut against its
         reported value, in-sample and leave-one-out.
         """
-        pass
+        # property: (reported column, fit method, cuts in the fit, x of a cut, line -> property)
+        def t_avg(r):
+            return self.curve.t_avg(r.Tmin_C, r.Tmax_C)
+
+        def t10(r):
+            return self.curve.t_at(r.Tmin_C, r.Tmax_C, 10)
+        
+        specs = {
+            "density": ("Density", self.fit_watson_k, DENSITY_CUTS, t_avg,
+                        lambda x, y: float(corr.density_from_watson_k(x, y))),
+            "viscosity": ("Visc_50C", self.fit_viscosity, VISCOSITY_CUTS, t_avg,
+                          lambda x, y: float(np.exp(y))),
+            "flash_point": ("Flash_Point", self.fit_flash_point, FLASH_CUTS, t10,
+                            lambda x, y: float(y)),
+        }
+        rows = []
+        for name, (column, fit, names, x_of, convert) in specs.items():
+            full = fit()
+             for i, r in self.cuts[self.cuts[column].notna()].iterrows():
+                x = x_of(r)
+                reported = float(r[column])
+                in_fit = r.Cut in names
+                in_sample = convert(x, full.predict(x).value)
+                # a cut outside the fit is already left out
+                held_out = fit(self.cuts.drop(index=i)) if in_fit else full
+                loo = convert(x, held_out.predict(x).value)
+                rows.append(dict(
+                    property=name, cut=r.Cut, range_c=r.Range_C, in_fit=in_fit,
+                    reported=reported, in_sample=in_sample, leave_one_out=loo,
+                    in_sample_err_pct=100 * (in_sample / reported - 1),
+                    loo_err_pct=100 * (loo / reported - 1)))
+        return pd.DataFrame(rows)
+    
         
 if __name__ == "__main__":
+    model = CutModel.from_assay()
+    pprint(model.predict(175.0, 250.0, 40.0))
+ 
+    table = model.property_validation()
+    print(table.round(2).to_string(index=False))
+ 
+    rmse = table[table.in_fit].groupby("property")[["in_sample_err_pct", "loo_err_pct"]].agg(
+        lambda e: np.sqrt(np.mean(e**2)))
+    print(rmse.round(2))
+  
