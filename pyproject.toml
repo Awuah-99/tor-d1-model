@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "tor-d1"
 version = "0.1.0"
 authors = [
-	{ name="Awuah Baffour Junior", email="", LinkedIn=""},
+	{ name="Awuah Baffour Junior"},
 ]
 description = "Uncertainty-aware optimisation of distillation cuts for immersion cooling fluids"
 readme = "README.md"

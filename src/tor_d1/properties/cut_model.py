@@ -19,16 +19,18 @@ viscosity       ln(viscosity at 50 C) is fitted as a straight line in T_avg, usi
 flash point     Fitted as a straight line in T_10: the flash point is set by the lightest
                 tenth of the cut, as in the API correlation, not by its initial cut point.
 
-heat capacity, Cragoe's correlations from density alone, with their error measured conductivity
-against the four commercial fluids in data/raw/commercial_dielectric_fluids.csv.
+heat capacity, Cragoe's correlations from density alone, with their accuracy Cragoe states
+conductivity for them (5 % and 10 %).
+
+The commercial fluids in data/raw/commercial_dielectric_fluids.csv are a benchmark:
+they set no value and no uncertainty.
 
 Uncertainty
 -----------
 Each fitted line gives the standard error of a new prediction,
 s * sqrt(1 + 1/n + (x - mean(x))**2 / Sxx), which grows away from the calibration data.
 Student's t with `dof` degrees of freedom is the right distribution for it, because n is
-small. Heat capacity and conductivity carry the root-mean-squre error against the commercial
-fluids.
+small. Heat capacity and conductivity carry fixed, assumed uncertainties.
 """
 from __future__ import annotations
 
@@ -56,6 +58,17 @@ VISCOSITY_ANCHOR_C = 50.0
 
 # second reported temperature (gas oils)
 VISCOSITY_SLOPE_ANCHOR = 100.0
+
+#assumed: the gap between NBS C410 and API 11.1 for gas oils.
+EXPANSION_RELATIVE_STD = 0.10
+
+# accuracy stated by Cragoe (NBS Misc. Publ. 97, 1929), used as one standard uncertainty
+CP_RELATIVE_STD = 0.05
+K_RELATIVE_STD = 0.10
+
+# temperature of the commercial fluid values
+COMPARISON_TEMPERATURE_C = 40.0
+
 
 @dataclass(frozen=True)
 class Estimate:
@@ -110,7 +123,7 @@ class CutProperties:
     viscosity: Estimate             # mm2/s, at temperature_c
     specific_heat: Estimate         # kJ/(kg K)
     thermal_conductivity: Estimate  # W/(m K)
-    expansion: Estimated            # 1/K
+    expansion: Estimate            # 1/K
 
 class CutModel:
     def __init__(self, curve: PCHIP, cuts: pd.DataFrame):
@@ -121,7 +134,7 @@ class CutModel:
     def from_assay(cls, dataset_dir: Path = DATASET_DIR) -> "CutModel":
         curve = PCHIP.from_curve(dataset_dir)
         low, high = curve.t_range
-        table = pd.read_parquet(Path(dataset_dir / "04_tbp_cuts.parquet"))
+        table = pd.read_parquet(Path(dataset_dir) / "04_tbp_cuts.parquet")
         inside = table.Tmax_C.notna() & (table.Tmin_C >= low) & (table.Tmax_C <= high)
         return cls(curve, table[inside].reset_index(drop=True))
 
@@ -135,7 +148,7 @@ class CutModel:
         return pd.DataFrame(rows)
 
     def fit_flash_point(self, cuts: Optional[pd.DataFrame] = None) -> LineFit:
-        cut = self.cuts if cuts is None else cuts
+        cuts = self.cuts if cuts is None else cuts
         rows = []
         for _, r in cuts.iterrows():
             if r.Cut not in FLASH_CUTS:
@@ -175,28 +188,8 @@ class CutModel:
         return Estimate(b.mean(), b.std(ddof=1) * np.sqrt(1 + 1/b.size), b.size - 1)
         
 
-    def commercial_errors(self) -> tuple[float, float]:
-        """
-        Relative errors of Cragoe heat capacity and conductivity against the four commercial
-        fluids (40 C).
-        """
-        fluids = pd.read_csv(COMMERCIAL_CSV)
-        fluids["density_at_15_C"] = corr.density_15_from_density_at(fluids["density_kg_m3"],
-                                40.0, fluids["expansion_rate_1_k"])
-        fluids["cp_est"] = corr.cragoe_specific_heat(fluids["density_at_15_C"], 40.0)
-        fluids["k_est"] = corr.cragoe_thermal_conductivity(fluids["density_at_15_C"], 40.0)
-        fluids["cp_err_%"] = (fluids.cp_est / fluids.specific_heat_kj_kg_k - 1)
-        fluids["k_err_%"] = (fluids.k_est / fluids.thermal_conductivity_w_m_k - 1)
-        rms = lambda col: float(np.sqrt(np.mean((fluids[col])**2)))
-        return rms("cp_err_%"), rms("k_err_%")
 
-    def expansion_estimate(self) -> Estimate:
-        """Gas oil expansion coefficient, with its error against the commercial fluids."""
-        reported = pd.read_csv(COMMERCIAL_CSV)["expansion_rate_1_k"]
-        value = corr.EXPANSION_COEFFICIENT_GASOIL
-        rms = float(np.sqrt(np.mean((value / reported - 1)**2)))
-        return Estimate(value, value * rms, reported.size)
-
+   
     def predict(self, a: float, b: float, temperature_c: float) -> CutProperties:
         yield_vol = self.curve.yield_cut(a, b, "vol")
         t_avg = self.curve.t_avg(a, b)
@@ -207,7 +200,8 @@ class CutModel:
         # density: K_W -> density at 15 C -> density at temperature_c
         k_w = self.fit_watson_k().predict(t_avg)
         rho_15 = float(corr.density_from_watson_k(t_avg, k_w.value))
-        rho = float(corr.density_at_temperature(rho_15, temperature_c))
+        alpha = corr.expansion_coefficient(rho_15)
+        rho = float(corr.density_at_temperature(rho_15, temperature_c, alpha))
         density = Estimate(rho, rho * k_w.relative_std, k_w.dof)
 
         # viscosity: ln(nu at 50 C), then Walther to temperature_c
@@ -224,15 +218,41 @@ class CutModel:
         dof = ln_nu.dof if temperature_c == VISCOSITY_ANCHOR_C else min(ln_nu.dof, slope.dof)
         viscosity = Estimate(nu, float(np.hypot(from_fit, from_slope)), dof)
 
-        # heat capacity and conductivity: Cragoe, error from
+        # heat capacity and conductivity
+        cp = float(corr.cragoe_specific_heat(rho_15, temperature_c))
+        k = float(corr.cragoe_thermal_conductivity(rho_15, temperature_c))
 
         return CutProperties(
                 a=a, b=b, temperature_c=temperature_c, yield_vol=yield_vol,
                 flash_point=flash, density=density, viscosity=viscosity,
-                specific_heat=Estimate(cp, cp * cp_error, n_fluids),
-                thermal_conductivity=Estimate(k, k * k_error, n_fluids),
-                expansion=self.expansion_estimate(),
+                specific_heat=Estimate(cp, cp * CP_RELATIVE_STD),
+                thermal_conductivity=Estimate(k, k * K_RELATIVE_STD),
+                expansion=Estimate(alpha, alpha * EXPANSION_RELATIVE_STD),
              )
+        
+    def compare_with_commercial(self, a:float, b:float) -> pd.DataFrame:
+        """
+        The cut beside the commercial fluids, all at 40 C. cooling_index is the laminar
+        natural convection heat transfer relative to BioLife 4 at the same geometry and
+        temperature difference: (k**3 * rho * cp * beta / nu) ** (1/4).
+        """
+        cut = self.predict(a, b, COMPARISON_TEMPERATURE_C)
+        row = {
+            "flash_point_c": cut.flash_point.value,
+            "kinematic_viscosity_mm2_s": cut.viscosity.value,
+            "density_kg_m3": cut.density.value,
+            "specific_heat_kj_kg_k": cut.specific_heat.value,
+            "thermal_conductivity_w_m_k": cut.thermal_conductivity.value,
+            "expansion_rate_1_k": cut.expansion.value,
+        }
+        table = pd.read_csv(COMMERCIAL_CSV).set_index("name")[list(row)].astype(float)
+        table.loc[f"cut {a:g}-{b:g}"] = pd.Series(row)
+ 
+        h = (table.thermal_conductivity_w_m_k**3 * table.density_kg_m3
+             * table.specific_heat_kj_kg_k * table.expansion_rate_1_k
+             / table.kinematic_viscosity_mm2_s) ** 0.25
+        table["cooling_index"] = h / h["BioLife 4"]
+        return table
         
 
     def property_validation(self) -> pd.DataFrame:
@@ -258,7 +278,7 @@ class CutModel:
         rows = []
         for name, (column, fit, names, x_of, convert) in specs.items():
             full = fit()
-             for i, r in self.cuts[self.cuts[column].notna()].iterrows():
+            for i, r in self.cuts[self.cuts[column].notna()].iterrows():
                 x = x_of(r)
                 reported = float(r[column])
                 in_fit = r.Cut in names
@@ -276,7 +296,10 @@ class CutModel:
         
 if __name__ == "__main__":
     model = CutModel.from_assay()
-    pprint(model.predict(175.0, 250.0, 40.0))
+    pprint(model.predict(280.0, 340.0, 40.0))
+    
+    comparison = model.compare_with_commercial(280.0, 340.0)
+    print(comparison.T.to_string(float_format="{:.4g}".format))
  
     table = model.property_validation()
     print(table.round(2).to_string(index=False))

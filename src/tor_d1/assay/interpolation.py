@@ -16,7 +16,6 @@ from __future__ import annotations
 from typing import Literal
 
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq
 
@@ -101,6 +100,8 @@ class PCHIP:
 
     def curve_estimate_plot(self) -> None:
         """Visualize the smooth interpolant against raw assay data."""
+        import matplotlib.pyplot as plt
+
         FIGURES_DIR.mkdir(parents=True, exist_ok=True)
         xx = np.linspace(self.t_range[0], self.t_range[1], 2001)
 
