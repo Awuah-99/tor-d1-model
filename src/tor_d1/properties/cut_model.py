@@ -59,7 +59,7 @@ VISCOSITY_ANCHOR_C = 50.0
 # second reported temperature (gas oils)
 VISCOSITY_SLOPE_ANCHOR = 100.0
 
-#assumed: the gap between NBS C410 and API 11.1 for gas oils.
+# assumed: the gap between NBS C410 and API 11.1 for gas oils.
 EXPANSION_RELATIVE_STD = 0.10
 
 # accuracy stated by Cragoe (NBS Misc. Publ. 97, 1929), used as one standard uncertainty
@@ -186,8 +186,6 @@ class CutModel:
                                          r.Visc_100C, VISCOSITY_SLOPE_ANCHOR)
                       for r in g.itertuples()])
         return Estimate(b.mean(), b.std(ddof=1) * np.sqrt(1 + 1/b.size), b.size - 1)
-        
-
 
    
     def predict(self, a: float, b: float, temperature_c: float) -> CutProperties:
